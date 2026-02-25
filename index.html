@@ -1,0 +1,874 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Age Calculator - Buraq Jalal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;700&family=Poppins:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --border: #e5e7eb;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --transition: all 0.3s ease;
+            --error: #ef4444;
+            --success: #22c55e;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent: #6366f1;
+            --accent-hover: #818cf8;
+            --border: #334155;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            touch-action: manipulation;
+        }
+
+        body {
+            font-family: 'Tajawal', 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            transition: var(--transition);
+            min-height: 100vh;
+            position: relative;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        /* Language Overlay */
+        #lang-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-color);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .lang-btn {
+            padding: 1rem 2rem;
+            margin: 1rem;
+            font-size: 1.2rem;
+            border: 2px solid var(--accent);
+            background: transparent;
+            color: var(--text-primary);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            font-weight: bold;
+            min-width: 200px;
+        }
+
+        .lang-btn:hover {
+            background: var(--accent);
+            color: white;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .container.visible {
+            opacity: 1;
+        }
+
+        /* Header */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 3rem;
+            background: var(--card-bg);
+            padding: 1rem 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: var(--text-primary);
+            transition: transform 0.3s;
+        }
+
+        .theme-toggle:hover {
+            transform: rotate(15deg);
+        }
+
+        /* Input Section */
+        .input-section {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .input-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.05) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        h1 {
+            margin-bottom: 2rem;
+            font-size: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .date-inputs-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 0.8rem;
+            flex-wrap: nowrap;
+            position: relative;
+            z-index: 1;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            flex: 1;
+            max-width: 120px;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .date-input {
+            width: 100%;
+            padding: 1rem 0.5rem;
+            border-radius: 12px;
+            border: 2px solid var(--border);
+            background: var(--bg-color);
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            font-family: inherit;
+            outline: none;
+            transition: var(--transition);
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .date-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        .date-input.error {
+            border-color: var(--error);
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .separator {
+            display: flex;
+            align-items: flex-end;
+            font-size: 2rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+            padding-bottom: 0.3rem;
+        }
+
+        .calc-btn {
+            padding: 1rem 3rem;
+            background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            margin-top: 1rem;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        .calc-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 70, 229, 0.4);
+        }
+
+        .calc-btn:active {
+            transform: translateY(0);
+        }
+
+        .error-message {
+            color: var(--error);
+            font-size: 0.9rem;
+            margin-top: 1rem;
+            min-height: 1.5rem;
+            position: relative;
+            z-index: 1;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-weight: 500;
+        }
+
+        .error-message.show {
+            opacity: 1;
+        }
+
+        /* Results Section */
+        #results-container {
+            display: none;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 1.2rem;
+            margin-top: 2rem;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            padding: 1.5rem 1rem;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            opacity: 0;
+            transform: translateY(20px) scale(0.9);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .result-card.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .result-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            display: block;
+            line-height: 1.2;
+        }
+
+        .result-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: block;
+        }
+
+        .day-card {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, var(--accent), #818cf8);
+            color: white;
+            margin-top: 1rem;
+            padding: 2rem;
+            border: none;
+        }
+
+        .day-card .result-value, .day-card .result-label {
+            color: white;
+        }
+
+        .day-card .result-value {
+            font-size: 2.5rem;
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 4rem;
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .dev-credit {
+            display: inline-block;
+            margin-top: 0.5rem;
+            font-weight: bold;
+            color: var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            h1 { font-size: 1.4rem; margin-bottom: 1.5rem; }
+            .date-inputs-wrapper { gap: 0.3rem; }
+            .date-input { padding: 0.8rem 0.3rem; font-size: 1.1rem; }
+            .input-group { max-width: 80px; }
+            .input-group label { font-size: 0.75rem; }
+            .separator { font-size: 1.5rem; }
+            .calc-btn { width: 100%; padding: 1rem; }
+            .result-value { font-size: 1.4rem; }
+            .result-label { font-size: 0.7rem; }
+            header { flex-direction: column; text-align: center; }
+            .container { padding: 1rem; }
+            .input-section { padding: 1.5rem; }
+        }
+
+        /* Number input arrows hide */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Disable zoom on mobile */
+        @media screen and (max-width: 768px) {
+            * {
+                touch-action: manipulation;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Language Selection Overlay -->
+    <div id="lang-overlay">
+        <h2 style="margin-bottom: 2rem; font-size: 2rem;">Select Language / اختر اللغة</h2>
+        <button class="lang-btn" onclick="setLanguage('ar')">العربية</button>
+        <button class="lang-btn" onclick="setLanguage('en')">English</button>
+    </div>
+
+    <!-- Main Application -->
+    <div class="container" id="main-app">
+        <header>
+            <div class="logo">
+                <span id="logo-icon">⏳</span>
+                <span id="app-title">حاسبة العمر الدقيقة</span>
+            </div>
+            <div class="controls">
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+                <button class="lang-btn" style="min-width: auto; padding: 0.5rem 1rem; font-size: 0.9rem;" onclick="toggleLangUI()">
+                    <span id="current-lang-label">EN</span>
+                </button>
+            </div>
+        </header>
+
+        <main>
+            <section class="input-section">
+                <h1 id="input-title">أدخل تاريخ ميلادك لمعرفة عمرك بالتفصيل</h1>
+                
+                <div class="date-inputs-wrapper">
+                    <div class="input-group">
+                        <label id="label-day">اليوم</label>
+                        <input type="number" id="birth-day" class="date-input" min="1" max="31" placeholder="" inputmode="numeric" oninput="validateInput(this)">
+                    </div>
+                    
+                    <div class="separator">/</div>
+                    
+                    <div class="input-group">
+                        <label id="label-month">الشهر</label>
+                        <input type="number" id="birth-month" class="date-input" min="1" max="12" placeholder="" inputmode="numeric" oninput="validateInput(this)">
+                    </div>
+                    
+                    <div class="separator">/</div>
+                    
+                    <div class="input-group">
+                        <label id="label-year">السنة</label>
+                        <input type="number" id="birth-year" class="date-input" min="1900" max="2025" placeholder="" inputmode="numeric" oninput="validateInput(this)">
+                    </div>
+                </div>
+
+                <button class="calc-btn" onclick="calculateAge()" id="calc-btn-text">احسب العمر</button>
+                <div class="error-message" id="error-msg"></div>
+            </section>
+
+            <div id="results-container">
+                <!-- Cards will be injected here via JS -->
+            </div>
+        </main>
+
+        <footer>
+            <p id="footer-text">تم تطوير هذا الموقع بواسطة</p>
+            <div class="dev-credit">Buraq  Jalal (بُراق جلال)</div>
+        </footer>
+    </div>
+
+    <script>
+        // --- Translations ---
+        const translations = {
+            ar: {
+                title: "حاسبة العمر الدقيقة",
+                inputTitle: "أدخل تاريخ ميلادك لمعرفة عمرك بالتفصيل",
+                calcBtn: "احسب العمر",
+                footer: "تم تطوير هذا الموقع بواسطة",
+                years: "سنوات",
+                months: "أشهر",
+                weeks: "أسابيع",
+                days: "أيام",
+                hours: "ساعات",
+                minutes: "دقائق",
+                seconds: "ثواني",
+                bornDay: "ولدت في يوم",
+                error: "الرجاء إدخال تاريخ صحيح",
+                errorDay: "اليوم يجب أن يكون بين 1 و 31",
+                errorMonth: "الشهر يجب أن يكون بين 1 و 12",
+                errorYear: "السنة يجب أن تكون بين 1900 والسنة الحالية",
+                errorInvalidDate: "تاريخ غير صالح",
+                errorFuture: "لا يمكن أن يكون تاريخ الميلاد في المستقبل",
+                labelDay: "اليوم",
+                labelMonth: "الشهر",
+                labelYear: "السنة",
+                themeIconLight: "🌙",
+                themeIconDark: "☀️",
+                logoIcon: "⏳"
+            },
+            en: {
+                title: "Precise Age Calculator",
+                inputTitle: "Enter your birthdate to know your age in detail",
+                calcBtn: "Calculate Age",
+                footer: "Developed by",
+                years: "Years",
+                months: "Months",
+                weeks: "Weeks",
+                days: "Days",
+                hours: "Hours",
+                minutes: "Minutes",
+                seconds: "Seconds",
+                bornDay: "You were born on a",
+                error: "Please enter a valid date",
+                errorDay: "Day must be between 1 and 31",
+                errorMonth: "Month must be between 1 and 12",
+                errorYear: "Year must be between 1900 and current year",
+                errorInvalidDate: "Invalid date",
+                errorFuture: "Birth date cannot be in the future",
+                labelDay: "Day",
+                labelMonth: "Month",
+                labelYear: "Year",
+                themeIconLight: "🌙",
+                themeIconDark: "☀️",
+                logoIcon: "⏳"
+            }
+        };
+
+        const daysOfWeek = {
+            ar: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+            en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        };
+
+        // --- State ---
+        let currentLang = 'ar';
+        let currentTheme = 'light';
+        let ageInterval;
+
+        // --- Initialization ---
+        window.onload = () => {
+            initCanvas();
+            // Inputs are left empty by default - no preset date
+        };
+
+        // --- Language Handling ---
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.documentElement.lang = lang;
+            document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+            
+            const overlay = document.getElementById('lang-overlay');
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                document.getElementById('main-app').classList.add('visible');
+                updateUIText();
+            }, 500);
+        }
+
+        function toggleLangUI() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            setLanguage(currentLang);
+        }
+
+        function updateUIText() {
+            const t = translations[currentLang];
+            document.getElementById('app-title').textContent = t.title;
+            document.getElementById('input-title').textContent = t.inputTitle;
+            document.getElementById('calc-btn-text').textContent = t.calcBtn;
+            document.getElementById('footer-text').textContent = t.footer;
+            document.getElementById('current-lang-label').textContent = currentLang === 'ar' ? 'EN' : 'AR';
+            document.getElementById('theme-icon').textContent = currentTheme === 'light' ? t.themeIconLight : t.themeIconDark;
+            document.getElementById('logo-icon').textContent = t.logoIcon;
+            
+            document.getElementById('label-day').textContent = t.labelDay;
+            document.getElementById('label-month').textContent = t.labelMonth;
+            document.getElementById('label-year').textContent = t.labelYear;
+        }
+
+        // --- Theme Handling ---
+        function toggleTheme() {
+            currentTheme = currentTheme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', currentTheme);
+            updateUIText();
+        }
+
+        // --- Input Validation ---
+        function validateInput(input) {
+            input.value = input.value.replace(/[^0-9]/g, '');
+            input.classList.remove('error');
+            document.getElementById('error-msg').classList.remove('show');
+            
+            // Auto-focus next input
+            if (input.id === 'birth-day' && input.value.length >= 2) {
+                document.getElementById('birth-month').focus();
+            }
+            if (input.id === 'birth-month' && input.value.length >= 2) {
+                document.getElementById('birth-year').focus();
+            }
+        }
+
+        function showError(message) {
+            const errorEl = document.getElementById('error-msg');
+            errorEl.textContent = message;
+            errorEl.classList.add('show');
+            
+            document.querySelectorAll('.date-input').forEach(input => {
+                input.classList.add('error');
+            });
+        }
+
+        function clearError() {
+            document.getElementById('error-msg').classList.remove('show');
+            document.querySelectorAll('.date-input').forEach(input => {
+                input.classList.remove('error');
+            });
+        }
+
+        function isValidDate(day, month, year) {
+            if (day < 1 || day > 31) return false;
+            if (month < 1 || month > 12) return false;
+            if (year < 1900 || year > new Date().getFullYear()) return false;
+            
+            const daysInMonth = new Date(year, month, 0).getDate();
+            if (day > daysInMonth) return false;
+            
+            return true;
+        }
+
+        // --- Calculation Logic ---
+        function calculateAge() {
+            clearError();
+            
+            const day = parseInt(document.getElementById('birth-day').value);
+            const month = parseInt(document.getElementById('birth-month').value);
+            const year = parseInt(document.getElementById('birth-year').value);
+            
+            const t = translations[currentLang];
+            
+            if (!day || !month || !year) {
+                showError(t.error);
+                return;
+            }
+            
+            if (day < 1 || day > 31) {
+                showError(t.errorDay);
+                return;
+            }
+            
+            if (month < 1 || month > 12) {
+                showError(t.errorMonth);
+                return;
+            }
+            
+            if (year < 1900 || year > new Date().getFullYear()) {
+                showError(t.errorYear);
+                return;
+            }
+            
+            if (!isValidDate(day, month, year)) {
+                showError(t.errorInvalidDate);
+                return;
+            }
+            
+            const birthDate = new Date(year, month - 1, day);
+            const now = new Date();
+            
+            if (birthDate > now) {
+                showError(t.errorFuture);
+                return;
+            }
+            
+            const container = document.getElementById('results-container');
+            container.style.display = 'none';
+            container.innerHTML = '';
+            if (ageInterval) clearInterval(ageInterval);
+            
+            const dayIndex = birthDate.getDay();
+            const dayName = daysOfWeek[currentLang][dayIndex];
+            
+            const labels = [
+                { key: 'years', val: 0 },
+                { key: 'months', val: 0 },
+                { key: 'weeks', val: 0 },
+                { key: 'days', val: 0 },
+                { key: 'hours', val: 0 },
+                { key: 'minutes', val: 0 },
+                { key: 'seconds', val: 0 }
+            ];
+            
+            labels.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'result-card';
+                card.id = `card-${item.key}`;
+                card.innerHTML = `
+                    <span class="result-value" id="val-${item.key}">0</span>
+                    <span class="result-label">${t[item.key]}</span>
+                `;
+                container.appendChild(card);
+            });
+            
+            const dayCard = document.createElement('div');
+            dayCard.className = 'result-card day-card';
+            dayCard.id = 'card-day';
+            dayCard.innerHTML = `
+                <span class="result-value" id="val-day">${dayName}</span>
+                <span class="result-label">${t.bornDay}</span>
+            `;
+            container.appendChild(dayCard);
+            
+            container.style.display = 'grid';
+            
+            setTimeout(() => {
+                const cards = document.querySelectorAll('.result-card');
+                cards.forEach((card, index) => {
+                    setTimeout(() => {
+                        card.classList.add('show');
+                    }, index * 100);
+                });
+            }, 100);
+            
+            const updateValues = () => {
+                const current = new Date();
+                let diff = current - birthDate;
+                
+                const seconds = Math.floor((diff / 1000) % 60);
+                const minutes = Math.floor((diff / (1000 * 60)) % 60);
+                const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+                
+                let years = current.getFullYear() - birthDate.getFullYear();
+                let months = current.getMonth() - birthDate.getMonth();
+                let days = current.getDate() - birthDate.getDate();
+                
+                if (days < 0) {
+                    months--;
+                    const prevMonth = new Date(current.getFullYear(), current.getMonth(), 0);
+                    days += prevMonth.getDate();
+                }
+                if (months < 0) {
+                    years--;
+                    months += 12;
+                }
+                
+                const totalDaysLived = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const totalWeeks = Math.floor(totalDaysLived / 7);
+                
+                document.getElementById('val-years').textContent = years.toLocaleString();
+                document.getElementById('val-months').textContent = months.toLocaleString();
+                document.getElementById('val-weeks').textContent = totalWeeks.toLocaleString();
+                document.getElementById('val-days').textContent = days.toLocaleString();
+                document.getElementById('val-hours').textContent = hours.toString().padStart(2, '0');
+                document.getElementById('val-minutes').textContent = minutes.toString().padStart(2, '0');
+                document.getElementById('val-seconds').textContent = seconds.toString().padStart(2, '0');
+            };
+            
+            updateValues();
+            ageInterval = setInterval(updateValues, 1000);
+        }
+
+        // --- Canvas Background Animation ---
+        function initCanvas() {
+            const canvas = document.getElementById('bg-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height;
+            let particles = [];
+            
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.size = Math.random() * 3 + 1;
+                    this.color = `rgba(99, 102, 241, ${Math.random() * 0.3 + 0.1})`;
+                }
+                
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    
+                    if (this.x < 0 || this.x > width) this.vx *= -1;
+                    if (this.y < 0 || this.y > height) this.vy *= -1;
+                }
+                
+                draw() {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color;
+                    ctx.fill();
+                }
+            }
+            
+            function initParticles() {
+                particles = [];
+                for (let i = 0; i < 50; i++) {
+                    particles.push(new Particle());
+                }
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+                
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                    
+                    for (let j = i; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 100) {
+                            ctx.beginPath();
+                            ctx.strokeStyle = `rgba(99, 102, 241, ${0.1 - distance/1000})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+                requestAnimationFrame(animate);
+            }
+            
+            window.addEventListener('resize', () => {
+                resize();
+                initParticles();
+            });
+            
+            resize();
+            initParticles();
+            animate();
+        }
+        
+        // Enter key to calculate
+        document.querySelectorAll('.date-input').forEach(input => {
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    calculateAge();
+                }
+            });
+        });
+
+        // Prevent double-tap zoom
+        document.addEventListener('dblclick', function(event) {
+            event.preventDefault();
+        }, { passive: false });
+    </script>
+</body>
+</html>
+
